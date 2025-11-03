@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpaceX 火箭发射与回收演示</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(to bottom, #000428, #004e92);
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stars {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .star {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        .container {
+            position: relative;
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            padding-bottom: 50px;
+        }
+
+        .ground {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 50px;
+            background: #1a1a1a;
+            border-top: 3px solid #333;
+        }
+
+        .launch-pad {
+            position: absolute;
+            bottom: 50px;
+            width: 150px;
+            height: 30px;
+            background: linear-gradient(to bottom, #666, #333);
+            border-radius: 5px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+
+        .launch-pad::before {
+            content: '';
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 10px;
+            height: 50px;
+            background: #555;
+        }
+
+        .rocket-container {
+            position: absolute;
+            bottom: 80px;
+            transition: all 0.5s ease-out;
+        }
+
+        .rocket {
+            position: relative;
+            width: 40px;
+            height: 160px;
+        }
+
+        .rocket-body {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40px;
+            height: 120px;
+            background: linear-gradient(to right, #e0e0e0, #ffffff, #e0e0e0);
+            border-radius: 5px 5px 0 0;
+        }
+
+        .rocket-nose {
+            position: absolute;
+            bottom: 120px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            border-bottom: 40px solid #ffffff;
+        }
+
+        .rocket-fin {
+            position: absolute;
+            bottom: 0;
+            width: 0;
+            height: 0;
+            border-bottom: 30px solid #cc0000;
+        }
+
+        .rocket-fin.left {
+            left: -15px;
+            border-left: 15px solid transparent;
+            border-right: 15px solid #cc0000;
+        }
+
+        .rocket-fin.right {
+            right: -15px;
+            border-right: 15px solid transparent;
+            border-left: 15px solid #cc0000;
+        }
+
+        .rocket-window {
+            position: absolute;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 12px;
+            height: 12px;
+            background: #87ceeb;
+            border-radius: 50%;
+            border: 2px solid #333;
+        }
+
+        .rocket-stripe {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 8px;
+            background: #000;
+        }
+
+        .engine {
+            position: absolute;
+            bottom: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 20px;
+            background: #333;
+            border-radius: 0 0 5px 5px;
+        }
+
+        .flame {
+            position: absolute;
+            bottom: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 0;
+            background: linear-gradient(to bottom,
+                #ffff00 0%,
+                #ff9900 30%,
+                #ff6600 60%,
+                #ff3300 80%,
+                transparent 100%);
+            border-radius: 0 0 50% 50%;
+            opacity: 0;
+            filter: blur(2px);
+        }
+
+        .flame.active {
+            opacity: 1;
+            animation: flameFlicker 0.1s infinite;
+        }
+
+        @keyframes flameFlicker {
+            0%, 100% {
+                height: 50px;
+                width: 30px;
+            }
+            50% {
+                height: 60px;
+                width: 35px;
+            }
+        }
+
+        .smoke {
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 60px;
+            height: 0;
+            background: radial-gradient(ellipse at center,
+                rgba(200, 200, 200, 0.8) 0%,
+                rgba(150, 150, 150, 0.4) 50%,
+                transparent 100%);
+            border-radius: 50%;
+            opacity: 0;
+        }
+
+        .smoke.active {
+            opacity: 1;
+            animation: smokeRise 2s ease-out infinite;
+        }
+
+        @keyframes smokeRise {
+            0% {
+                height: 0;
+                opacity: 0.8;
+            }
+            100% {
+                height: 200px;
+                opacity: 0;
+            }
+        }
+
+        .stage-2 {
+            position: absolute;
+            bottom: 60px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 35px;
+            height: 60px;
+            background: linear-gradient(to right, #d0d0d0, #f0f0f0, #d0d0d0);
+            border-radius: 3px 3px 0 0;
+        }
+
+        .controls {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            padding: 20px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            z-index: 1000;
+            text-align: center;
+        }
+
+        .controls h1 {
+            color: #fff;
+            margin-bottom: 15px;
+            font-size: 24px;
+        }
+
+        .button {
+            background: linear-gradient(to bottom, #0066cc, #004499);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 5px;
+            transition: all 0.3s;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .button:hover {
+            background: linear-gradient(to bottom, #0077dd, #0055aa);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 8px rgba(0,0,0,0.4);
+        }
+
+        .button:disabled {
+            background: #666;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status {
+            color: #fff;
+            margin-top: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .landing-pad {
+            position: absolute;
+            bottom: 50px;
+            left: 100px;
+            width: 100px;
+            height: 20px;
+            background: linear-gradient(to bottom, #555, #222);
+            border-radius: 3px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.5);
+        }
+
+        .landing-pad::before {
+            content: 'LANDING ZONE';
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #fff;
+            font-size: 10px;
+            white-space: nowrap;
+            margin-bottom: 5px;
+        }
+
+        .trajectory-line {
+            position: absolute;
+            width: 2px;
+            height: 0;
+            background: rgba(255, 255, 255, 0.3);
+            opacity: 0;
+        }
+
+        @keyframes fadeOut {
+            to {
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="stars" id="stars"></div>
+
+    <div class="controls">
+        <h1>🚀 SpaceX 火箭发射演示</h1>
+        <button class="button" id="launchBtn" onclick="startLaunch()">发射</button>
+        <button class="button" id="resetBtn" onclick="reset()" disabled>重置</button>
+        <div class="status" id="status">准备发射</div>
+    </div>
+
+    <div class="container">
+        <div class="ground"></div>
+        <div class="launch-pad"></div>
+        <div class="landing-pad"></div>
+        <div class="smoke" id="smoke"></div>
+
+        <div class="rocket-container" id="rocketContainer">
+            <div class="rocket" id="rocket">
+                <div class="rocket-nose"></div>
+                <div class="rocket-body">
+                    <div class="rocket-window"></div>
+                    <div class="rocket-stripe"></div>
+                </div>
+                <div class="stage-2" id="stage2"></div>
+                <div class="rocket-fin left"></div>
+                <div class="rocket-fin right"></div>
+                <div class="engine"></div>
+                <div class="flame" id="flame"></div>
+            </div>
+        </div>
+
+        <div class="rocket-container" id="stage1Container" style="opacity: 0;">
+            <div class="rocket" id="stage1">
+                <div class="rocket-body" style="height: 60px;">
+                    <div class="rocket-stripe" style="top: 30%;"></div>
+                </div>
+                <div class="rocket-fin left"></div>
+                <div class="rocket-fin right"></div>
+                <div class="engine"></div>
+                <div class="flame" id="flame1"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 生成星星
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            for (let i = 0; i < 100; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.animationDelay = Math.random() * 3 + 's';
+                starsContainer.appendChild(star);
+            }
+        }
+
+        createStars();
+
+        let isLaunching = false;
+        const rocketContainer = document.getElementById('rocketContainer');
+        const stage1Container = document.getElementById('stage1Container');
+        const flame = document.getElementById('flame');
+        const flame1 = document.getElementById('flame1');
+        const smoke = document.getElementById('smoke');
+        const status = document.getElementById('status');
+        const launchBtn = document.getElementById('launchBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const stage2 = document.getElementById('stage2');
+
+        function updateStatus(text) {
+            status.textContent = text;
+        }
+
+        function startLaunch() {
+            if (isLaunching) return;
+            isLaunching = true;
+            launchBtn.disabled = true;
+            resetBtn.disabled = true;
+
+            // 倒计时
+            updateStatus('倒计时: 3...');
+            setTimeout(() => updateStatus('倒计时: 2...'), 1000);
+            setTimeout(() => updateStatus('倒计时: 1...'), 2000);
+            setTimeout(() => {
+                updateStatus('点火发射! 🔥');
+                ignition();
+            }, 3000);
+        }
+
+        function ignition() {
+            // 点火
+            flame.classList.add('active');
+            smoke.classList.add('active');
+
+            setTimeout(() => liftoff(), 500);
+        }
+
+        function liftoff() {
+            updateStatus('火箭升空中...');
+
+            // 火箭上升动画
+            let altitude = 0;
+            const liftoffInterval = setInterval(() => {
+                altitude += 3;
+                rocketContainer.style.bottom = (80 + altitude) + 'px';
+
+                if (altitude >= 400) {
+                    clearInterval(liftoffInterval);
+                    stageSeparation();
+                }
+            }, 20);
+        }
+
+        function stageSeparation() {
+            updateStatus('第一级分离! ✂️');
+
+            // 隐藏第二级
+            stage2.style.opacity = '0';
+
+            // 显示第一级
+            stage1Container.style.opacity = '1';
+            stage1Container.style.bottom = rocketContainer.style.bottom;
+
+            // 第二级继续上升
+            let altitude = parseInt(rocketContainer.style.bottom);
+            const stage2Interval = setInterval(() => {
+                altitude += 4;
+                rocketContainer.style.bottom = altitude + 'px';
+
+                if (altitude >= 800) {
+                    clearInterval(stage2Interval);
+                    flame.classList.remove('active');
+                    updateStatus('第二级进入轨道 🛰️');
+                }
+            }, 20);
+
+            // 第一级开始返回
+            setTimeout(() => stage1Return(), 1000);
+        }
+
+        function stage1Return() {
+            updateStatus('第一级返回中...');
+
+            // 第一级下降
+            let altitude = parseInt(stage1Container.style.bottom);
+            const returnInterval = setInterval(() => {
+                altitude -= 2;
+                stage1Container.style.bottom = altitude + 'px';
+
+                // 接近地面时点火减速
+                if (altitude <= 200 && altitude > 70) {
+                    flame1.classList.add('active');
+                    updateStatus('第一级减速中 🔥');
+                }
+
+                if (altitude <= 70) {
+                    clearInterval(returnInterval);
+                    landing();
+                }
+            }, 20);
+        }
+
+        function landing() {
+            // 精确着陆
+            stage1Container.style.bottom = '70px';
+            stage1Container.style.left = '100px';
+            flame1.classList.remove('active');
+
+            updateStatus('第一级成功着陆! 🎉');
+
+            setTimeout(() => {
+                updateStatus('任务完成! 可以重置演示');
+                resetBtn.disabled = false;
+            }, 2000);
+        }
+
+        function reset() {
+            isLaunching = false;
+
+            // 重置火箭位置
+            rocketContainer.style.bottom = '80px';
+            rocketContainer.style.left = '50%';
+            stage1Container.style.bottom = '80px';
+            stage1Container.style.left = '50%';
+            stage1Container.style.opacity = '0';
+
+            // 重置火焰和烟雾
+            flame.classList.remove('active');
+            flame1.classList.remove('active');
+            smoke.classList.remove('active');
+
+            // 重置第二级显示
+            stage2.style.opacity = '1';
+
+            // 重置按钮和状态
+            launchBtn.disabled = false;
+            resetBtn.disabled = true;
+            updateStatus('准备发射');
+        }
+    </script>
+</body>
+</html>
